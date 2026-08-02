@@ -1,0 +1,286 @@
+﻿@import "tailwindcss";
+
+/* PhotoSwipe's stylesheet, bundled here rather than imported from JS so the
+   whole page needs exactly one CSS request and no CDN. */
+@import "../../node_modules/photoswipe/dist/photoswipe.css";
+
+/* Tailwind 4 scans these for class usage. */
+@source "../views/**/*.php";
+@source "../js/**/*.js";
+
+@theme {
+    --color-ink-50:  #f6f7f9;
+    --color-ink-100: #eceef2;
+    --color-ink-200: #d5d9e2;
+    --color-ink-300: #b0b8c7;
+    --color-ink-400: #8591a7;
+    --color-ink-500: #66738b;
+    --color-ink-600: #515c72;
+    --color-ink-700: #434b5c;
+    --color-ink-800: #3a404e;
+    --color-ink-900: #23272f;
+    --color-ink-950: #16181d;
+
+    --color-lagoon-50:  #eefbfd;
+    --color-lagoon-100: #d3f4f9;
+    --color-lagoon-200: #ade9f2;
+    --color-lagoon-300: #74d7e8;
+    --color-lagoon-400: #34bcd6;
+    --color-lagoon-500: #189fbb;
+    --color-lagoon-600: #17809d;
+    --color-lagoon-700: #1a6780;
+    --color-lagoon-800: #1e5569;
+    --color-lagoon-900: #1d475a;
+}
+
+/* Dark mode is driven by a class on <html> so the toggle is instant and the
+   stored choice survives a reload without a flash of the wrong theme. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+    :root {
+        color-scheme: light;
+    }
+
+    html.dark {
+        color-scheme: dark;
+    }
+
+    body {
+        @apply bg-ink-50 text-ink-900 antialiased;
+    }
+
+    html.dark body {
+        @apply bg-ink-950 text-ink-100;
+    }
+
+    /* Keyboard focus must stay clearly visible on both themes. */
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-lagoon-500;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    /*
+     * Safety net for inline icons.
+     *
+     * Every icon() call passes explicit h-/w- classes, but if one is ever
+     * missed — or an arbitrary value fails to make it into the build — an
+     * unsized SVG inherits its 24px viewBox and stretches inside a flex row,
+     * which looks broken. Falling back to 1em keeps it in proportion with the
+     * text beside it, and never shrinking stops icons collapsing in a
+     * cramped flex container.
+     */
+    svg {
+        flex-shrink: 0;
+    }
+
+    svg:not([class*="h-"]):not([class*="size-"]) {
+        height: 1em;
+        width: 1em;
+    }
+}
+
+@layer components {
+    /*
+     * The shared button base is applied to every variant via a selector list.
+     * Tailwind 4's @apply only accepts real utilities, so a variant cannot
+     * @apply .btn â€” hence listing them here instead of nesting.
+     */
+    .btn,
+    .btn-primary,
+    .btn-ghost,
+    .btn-danger {
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm
+               font-medium transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2
+               disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    .btn-primary {
+        @apply bg-gradient-to-b from-lagoon-500 to-lagoon-700 text-white shadow-md shadow-lagoon-600/25
+               hover:from-lagoon-400 hover:to-lagoon-600 hover:shadow-lg hover:shadow-lagoon-600/30
+               active:translate-y-px active:shadow-sm;
+    }
+
+    .btn-ghost {
+        @apply text-ink-700 hover:bg-ink-100 active:bg-ink-200;
+    }
+
+    html.dark .btn-ghost {
+        @apply text-ink-200 hover:bg-ink-800 active:bg-ink-700;
+    }
+
+    .btn-danger {
+        @apply bg-gradient-to-b from-red-500 to-red-700 text-white shadow-md shadow-red-600/25
+               hover:from-red-400 hover:to-red-600 active:translate-y-px;
+    }
+
+    .field {
+        @apply w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-900
+               shadow-xs transition-shadow placeholder:text-ink-400
+               focus:border-lagoon-500 focus:ring-4 focus:ring-lagoon-500/15 focus:outline-none;
+    }
+
+    html.dark .field {
+        @apply border-ink-700 bg-ink-900 text-ink-100 placeholder:text-ink-500;
+    }
+
+    .card {
+        @apply rounded-2xl border border-ink-200/80 bg-white shadow-md shadow-ink-900/5
+               transition-shadow duration-200;
+    }
+
+    html.dark .card {
+        @apply border-ink-800 bg-ink-900 shadow-black/30;
+    }
+
+    /* Frosted variant for auth pages, floating over the hero gradient. */
+    .glass {
+        @apply border-white/50 bg-white/80 shadow-xl shadow-lagoon-900/10 backdrop-blur-xl;
+    }
+
+    html.dark .glass {
+        @apply border-ink-700/60 bg-ink-900/80 shadow-black/40;
+    }
+
+    /* The gradient app mark used on auth pages and headers. */
+    .brand-mark {
+        @apply grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-lagoon-400
+               via-lagoon-600 to-lagoon-800 text-2xl shadow-lg shadow-lagoon-600/30;
+    }
+
+    /* Soft radial accents behind the auth card â€” pure CSS, no images. */
+    .auth-hero {
+        background:
+            radial-gradient(600px 400px at 15% 10%, --alpha(var(--color-lagoon-400) / 18%), transparent 70%),
+            radial-gradient(500px 380px at 90% 85%, --alpha(var(--color-lagoon-600) / 14%), transparent 70%);
+    }
+
+    html.dark .auth-hero {
+        background:
+            radial-gradient(600px 400px at 15% 10%, --alpha(var(--color-lagoon-500) / 12%), transparent 70%),
+            radial-gradient(500px 380px at 90% 85%, --alpha(var(--color-lagoon-700) / 12%), transparent 70%);
+    }
+
+    .nav-link {
+        @apply flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium text-ink-600
+               transition-colors hover:bg-ink-100 hover:text-ink-900;
+    }
+
+    html.dark .nav-link {
+        @apply text-ink-300 hover:bg-ink-800 hover:text-white;
+    }
+
+    .nav-link-active {
+        @apply bg-lagoon-50 text-lagoon-800 shadow-xs;
+    }
+
+    html.dark .nav-link-active {
+        @apply bg-lagoon-900/40 text-lagoon-200;
+    }
+}
+
+/*
+ * Photo grid.
+ *
+ * Declared as Tailwind @utility rather than plain CSS: they then participate
+ * in the cascade layers, accept variants, and are tree-shaken when unused.
+ * They exist as named utilities (instead of long class strings in a template)
+ * because grid.js builds these tiles imperatively — a 5,000-tile grid through
+ * Alpine is unusably slow.
+ */
+
+@utility photo-row {
+    @apply flex select-none;
+    gap: var(--grid-gap, 6px);
+    margin-bottom: var(--grid-gap, 6px);
+}
+
+/*
+ * Masonry layouts.
+ *
+ * CSS columns rather than a grid: each tile keeps its own natural height, so a
+ * portrait stays portrait and a landscape stays landscape. Uniform square
+ * tiles were tried first and rejected — they crop every non-square photo,
+ * which reads as the image being zoomed in.
+ */
+@utility photo-masonry {
+    @apply select-none columns-2 sm:columns-3 lg:columns-4 xl:columns-5;
+    column-gap: var(--grid-gap, 6px);
+}
+
+@utility photo-masonry-large {
+    @apply select-none columns-1 sm:columns-2 xl:columns-3;
+    column-gap: var(--grid-gap, 6px);
+}
+
+@utility photo-tile {
+    @apply relative cursor-zoom-in overflow-hidden rounded-xl transition-shadow duration-200
+           hover:z-10 hover:shadow-xl hover:shadow-black/20 motion-reduce:transition-none;
+
+    /* Set per tile by grid.js from the photo's dominant colour, so the frame
+       holds something plausible before the thumbnail arrives. */
+    background-color: var(--tile-color, var(--color-ink-200));
+}
+
+@utility photo-check {
+    @apply absolute left-1.5 top-1.5 grid h-[22px] w-[22px] cursor-pointer place-items-center
+           rounded-full border-2 border-white/90 bg-black/35 leading-none text-transparent
+           opacity-0 transition-opacity duration-150 motion-reduce:transition-none;
+}
+
+@utility photo-marquee {
+    @apply pointer-events-none fixed z-30 rounded border-[1.5px] border-lagoon-500 bg-lagoon-500/20;
+}
+
+@layer components {
+    /* A masonry tile fills its column and takes the height its aspect-ratio
+       implies (set per tile by grid.js). break-inside stops a column splitting
+       an image across the gap. */
+    .photo-masonry .photo-tile,
+    .photo-masonry-large .photo-tile {
+        @apply w-full break-inside-avoid;
+        margin-bottom: var(--grid-gap, 6px);
+    }
+
+    .photo-tile img {
+        @apply block h-full w-full object-cover opacity-0 transition duration-200 ease-out
+               motion-reduce:transition-none;
+    }
+
+    .photo-tile img.is-loaded {
+        @apply opacity-100;
+    }
+
+    .photo-tile:hover img.is-loaded {
+        @apply scale-[1.04] motion-reduce:scale-100;
+    }
+
+    /* The checkbox appears on hover, and stays visible on every tile once a
+       selection is under way so the mode is unmistakable. */
+    .photo-tile:hover .photo-check,
+    .photo-tile:focus-visible .photo-check,
+    .is-selecting .photo-check {
+        @apply opacity-100;
+    }
+
+    .photo-check[aria-checked="true"] {
+        @apply border-lagoon-200 bg-lagoon-600 text-white opacity-100;
+    }
+
+    /* In select mode a tap selects rather than opens; say so with the cursor. */
+    .is-selecting .photo-tile {
+        @apply cursor-pointer;
+    }
+
+    /* Selection is never signalled by colour alone — hence outline AND tint. */
+    .photo-tile.is-selected {
+        @apply outline-[3px] -outline-offset-[3px] outline-lagoon-500;
+    }
+
+    .photo-tile.is-selected::after {
+        @apply pointer-events-none absolute inset-0 bg-lagoon-500 opacity-20 content-[''];
+    }
+}

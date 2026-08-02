@@ -1,0 +1,107 @@
+# app.photos.mv
+#
+#   cp .env.docker .env      # then edit — JWT_SECRET and DB_PASSWORD at minimum
+#   docker compose up -d --build
+#   docker compose logs -f app
+#
+# One image, three roles (see docker/entrypoint.sh). The worker is not
+# optional: uploads sit unprocessed without it and show as "Processing…"
+# forever.
+
+name: photosmv
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: photosmv:latest
+  restart: unless-stopped
+  env_file: [.env]
+  depends_on:
+    db:
+      condition: service_healthy
+  volumes:
+    # Chunked uploads are assembled on disk before being pushed to object
+    # storage, so this must survive a container restart mid-upload.
+    - upload-chunks:/var/www/html/storage/chunks
+    # Only needed for STORAGE_DRIVER=local. Harmless otherwise, and it means
+    # switching drivers does not silently discard existing files.
+    - user-uploads:/var/www/html/storage/public
+
+services:
+  app:
+    <<: *app
+    command: ["web"]
+    ports:
+      # Loopback only. Caddy reaches the app over the compose network, so this
+      # publish exists purely so you can curl it on the box (or through an SSH
+      # tunnel) without ever exposing plain HTTP to the internet.
+      # Change to "${APP_PORT:-8080}:80" only for local development.
+      - "127.0.0.1:${APP_PORT:-8080}:80"
+    environment:
+      # Exactly one container may run migrations; this is it.
+      RUN_MIGRATIONS: "true"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  worker:
+    <<: *app
+    command: ["worker"]
+    environment:
+      RUN_MIGRATIONS: "false"
+    # Media processing is CPU-bound (ImageMagick, ffmpeg). Scale with
+    # `docker compose up -d --scale worker=3`; the queue claim is safe for
+    # several workers.
+    healthcheck:
+      test: ["CMD-SHELL", "pgrep -f 'queue:work' > /dev/null || exit 1"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  scheduler:
+    <<: *app
+    command: ["scheduler"]
+    environment:
+      RUN_MIGRATIONS: "false"
+      # Daily: expire abandoned chunk uploads, purge the 30-day recycle bin.
+      SCHEDULE_INTERVAL: "86400"
+
+  db:
+    # MariaDB 11 — the app was written against 10.4 but detects SKIP LOCKED at
+    # runtime, so 11 simply gets the better queue-claim path.
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: "${DB_DATABASE:-photoshare}"
+      MARIADB_USER: "${DB_USERNAME:-photoshare}"
+      MARIADB_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD must be set}"
+      MARIADB_ROOT_PASSWORD: "${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD must be set}"
+      MARIADB_AUTO_UPGRADE: "1"
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      # EXIF blobs and long audit payloads; the default 16M is tight.
+      - --max-allowed-packet=64M
+      # Long-running workers idle between jobs. The app reconnects on a dropped
+      # connection, but not churning them in the first place is cheaper.
+      - --wait-timeout=28800
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    # Not published: only the app containers need it. Add a ports mapping
+    # temporarily if you need to inspect it from the host.
+
+volumes:
+  db-data:
+  upload-chunks:
+  user-uploads:

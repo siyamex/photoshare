@@ -1,0 +1,33 @@
+/vendor/
+/node_modules/
+
+# Secrets — never commit.
+.env
+.env.*
+!.env.example
+!.env.docker
+
+# Build output; regenerate with `npm run build`.
+/public/assets/css/app.css
+/public/assets/js/app.js
+/public/assets/js/*.map
+
+# Runtime state.
+/public/storage
+/storage/public/*
+!/storage/public/.htaccess
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/chunks/*
+!/storage/chunks/.gitkeep
+/storage/tmp/*
+!/storage/tmp/.gitkeep
+
+.phpunit.result.cache
+.phpunit.cache/
+
+# Puppeteer downloads a browser here when it is not using the system one.
+.cache/
+
+.DS_Store
+Thumbs.db

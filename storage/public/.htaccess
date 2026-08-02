@@ -1,0 +1,20 @@
+# This tree holds user-uploaded bytes. Nothing in it may ever execute.
+# (php_admin_flag is vhost-only and 500s from .htaccess — do not add it here.
+# In production, set it in the vhost block instead.)
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+
+RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .pht .phar
+RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .pht .phar
+
+<FilesMatch "\.(?i:php|phtml|php[0-9]|pht|phar|cgi|pl|py|sh|exe|dll|htaccess)$">
+    Require all denied
+</FilesMatch>
+
+# Force a safe disposition for anything we did not generate ourselves.
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>
+
+Options -Indexes -ExecCGI

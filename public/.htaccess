@@ -1,0 +1,32 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Strip the front-controller path so /index.php/foo and /foo both work.
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Serve existing files and directories untouched (assets, storage symlink).
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    # Derivatives are content-addressed, so they can be cached hard.
+    <FilesMatch "\.(webp|avif|jpg|jpeg|png|gif|mp4|woff2)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+
+    # The bundles are requested with a ?v=<mtime> stamp (see asset() in
+    # app/Support/helpers.php), so a rebuild changes the URL. They must be
+    # revalidated rather than cached blindly, or a stale bundle survives the
+    # stamp change and fixes appear not to have landed.
+    <FilesMatch "\.(css|js)$">
+        Header set Cache-Control "public, max-age=0, must-revalidate"
+    </FilesMatch>
+</IfModule>
+
+Options -Indexes
+DirectoryIndex index.php

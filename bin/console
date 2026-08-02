@@ -1,0 +1,34 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * CLI entrypoint.
+ *
+ *   php bin/console key:generate
+ *   php bin/console migrate            [--fresh]
+ *   php bin/console migrate:rollback
+ *   php bin/console migrate:status
+ *   php bin/console db:create
+ *   php bin/console user:create <email> <password> [role]
+ *   php bin/console queue:work         [--queue=media,default] [--once]
+ *   php bin/console queue:retry        [id|all]
+ *   php bin/console storage:link
+ *   php bin/console uploads:gc
+ *   php bin/console doctor
+ */
+
+if (PHP_SAPI !== 'cli') {
+    fwrite(STDERR, "bin/console must be run from the command line.\n");
+    exit(1);
+}
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+use App\Console\Kernel;
+use App\Core\App;
+
+App::boot();
+
+exit((new Kernel())->run(array_slice($argv, 1)));

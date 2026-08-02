@@ -1,0 +1,23 @@
+# XAMPP serves this project from htdocs/photoshare, so the document root is one
+# level above public/. This forwards everything into public/ and blocks direct
+# access to application internals. In production, point the vhost DocumentRoot
+# at public/ and this file becomes unnecessary.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /photoshare/
+
+    # Already inside public/ — let public/.htaccess handle it.
+    RewriteRule ^public/ - [L]
+
+    # Refuse to serve application internals even if rewriting is bypassed.
+    RewriteRule ^(app|bootstrap|config|database|resources|storage|tests|vendor|bin)(/|$) - [F,L]
+
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<FilesMatch "^(\.env.*|composer\.(json|lock)|phpunit\.xml|\.gitignore)$">
+    Require all denied
+</FilesMatch>
+
+Options -Indexes

@@ -1,0 +1,41 @@
+# Production overlay: terminates HTTPS and stops exposing the app directly.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Set APP_DOMAIN and ACME_EMAIL in .env. DNS for APP_DOMAIN must already point
+# at this host before the first start, or the certificate request fails.
+#
+# The app service needs no override: the base file publishes it on 127.0.0.1
+# only, so it is never reachable over plain HTTP from outside. Caddy talks to
+# it as `app:80` over the compose network.
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"   # HTTP/3
+    environment:
+      APP_DOMAIN: "${APP_DOMAIN:?APP_DOMAIN must be set, e.g. app.photos.mv}"
+      ACME_EMAIL: "${ACME_EMAIL:?ACME_EMAIL must be set for Let's Encrypt}"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and ACME account keys. Losing this volume means
+      # re-issuing certificates, which Let's Encrypt rate-limits.
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  caddy-data:
+  caddy-config:

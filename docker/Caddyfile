@@ -1,0 +1,57 @@
+# Automatic HTTPS for app.photos.mv.
+#
+# Caddy obtains and renews a Let's Encrypt certificate on its own, which is why
+# it is here rather than an nginx + certbot pair: there is no renewal cron to
+# forget about. Ports 80 and 443 must reach this container from the internet,
+# and DNS must already point at the host — the ACME challenge fails otherwise.
+
+{
+	# CHANGE ME — Let's Encrypt uses this only for expiry warnings.
+	email {$ACME_EMAIL}
+
+	# Uncomment while testing to avoid Let's Encrypt's rate limits. Browsers
+	# will warn about the certificate; that is expected with the staging CA.
+	# acme_ca https://acme-staging-v02.api.letsencrypt.org/directory
+}
+
+{$APP_DOMAIN} {
+	encode zstd gzip
+
+	# The app container is not published to the host; only Caddy can reach it.
+	reverse_proxy app:80 {
+		# Apache's mod_remoteip trusts these to recover the real client IP.
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-Host {host}
+
+		# Chunked uploads and ZIP downloads of a large album can both take a
+		# while; the default 30s would cut them off.
+		transport http {
+			read_timeout 600s
+			write_timeout 600s
+		}
+	}
+
+	# Uploads are chunked (8 MB each by default), so this only needs to clear
+	# one chunk — not the 2 GB per-file ceiling.
+	request_body {
+		max_size 32MB
+	}
+
+	header {
+		# One year, preload-eligible. Remove `preload` unless you intend to
+		# submit the domain: it is effectively irreversible.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+		# The app already sets CSP, X-Frame-Options and the rest per response;
+		# stripping Caddy's defaults avoids two sources of truth.
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+		# Health probes every few seconds would drown the log.
+		exclude /healthz /readyz
+	}
+}

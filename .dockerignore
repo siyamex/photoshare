@@ -1,0 +1,50 @@
+# Keep the build context small and never bake secrets or local state into an
+# image. Dependencies and built assets are produced inside the build stages.
+
+.git
+.gitignore
+.github
+
+# Installed in the build stages, not copied from the host.
+node_modules
+vendor
+
+# Rebuilt by the assets stage. Copying the host's would risk shipping a stale
+# bundle — the exact failure that made frontend fixes look like they had not
+# landed during development.
+public/assets/css/app.css
+public/assets/js/app.js
+resources/icons/lucide.php
+resources/js/icons.js
+
+# Secrets and local configuration.
+.env
+.env.*
+!.env.example
+!.env.docker
+
+# Local runtime state.
+storage/logs/*
+storage/chunks/*
+storage/tmp/*
+storage/public/*
+public/storage
+
+# Development-only tooling.
+tests
+phpunit.xml
+.phpunit.cache
+.phpunit.result.cache
+browser-test.mjs
+
+# Editor / OS noise.
+.vscode
+.idea
+*.log
+.DS_Store
+Thumbs.db
+
+# Docker's own files do not belong in the image.
+Dockerfile
+docker-compose*.yml
+.dockerignore
